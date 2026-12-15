@@ -3,7 +3,9 @@ services:
     build: .
     container_name: mam-spender
     ports:
-      - "127.0.0.1:8765:8765"
+      - "${UI_BIND:-127.0.0.1}:8765:8765"
+    environment:
+      UI_PASSWORD: ${UI_PASSWORD:-}
     volumes:
       - ./data:/data
     restart: unless-stopped

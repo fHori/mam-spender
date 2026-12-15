@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"crypto/subtle"
 	"embed"
 	"encoding/json"
 	"errors"
@@ -36,7 +38,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              env("MAM_LISTEN", "127.0.0.1:8765"),
-		Handler:           newHandler(engine),
+		Handler:           requirePassword(os.Getenv("UI_PASSWORD"), newHandler(engine)),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go func() {
@@ -48,6 +50,29 @@ func main() {
 	engine.loop(ctx)
 	srv.Close()
 	engine.run.Lock() // let a manual run finish
+}
+
+// requirePassword asks the browser for a password. Any username works, and an
+// empty password turns the check off.
+func requirePassword(password string, next http.Handler) http.Handler {
+	if password == "" {
+		return next
+	}
+	want := sha256.Sum256([]byte(password))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, given, sent := r.BasicAuth()
+		got := sha256.Sum256([]byte(given))
+		if sent && subtle.ConstantTimeCompare(got[:], want[:]) == 1 {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if sent {
+			log.Printf("wrong password from %s", r.RemoteAddr)
+			time.Sleep(time.Second) // slows down guessing
+		}
+		w.Header().Set("WWW-Authenticate", `Basic realm="MAM Spender", charset="UTF-8"`)
+		fail(w, http.StatusUnauthorized, errors.New("password required"))
+	})
 }
 
 func newHandler(e *Engine) http.Handler {

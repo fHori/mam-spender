@@ -8,4 +8,4 @@ docker compose up -d --build
 
 Open http://127.0.0.1:8765 and paste a `mam_id` from a session made just for this app. Dry run is on until you turn it off.
 
-There is no login, so keep it on localhost.
+To set a password or open it to your network, copy `.env.example` to `.env` and edit it.

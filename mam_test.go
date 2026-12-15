@@ -480,6 +480,27 @@ func TestParseToken(t *testing.T) {
 	}
 }
 
+func TestPassword(t *testing.T) {
+	_, e, _ := setup(t, nil)
+	status := func(password, given string) int {
+		r := httptest.NewRequest(http.MethodGet, "/api/state", nil)
+		if given != "" {
+			r.SetBasicAuth("anyone", given)
+		}
+		w := httptest.NewRecorder()
+		requirePassword(password, newHandler(e)).ServeHTTP(w, r)
+		return w.Code
+	}
+	for _, c := range []struct {
+		password, given string
+		want            int
+	}{{"", "", 200}, {"pässword", "", 401}, {"pässword", "wrong", 401}, {"pässword", "pässword", 200}} {
+		if got := status(c.password, c.given); got != c.want {
+			t.Errorf("password %q, given %q: %d, want %d", c.password, c.given, got, c.want)
+		}
+	}
+}
+
 func TestAPI(t *testing.T) {
 	f, e, _ := setup(t, nil)
 	h := newHandler(e)
