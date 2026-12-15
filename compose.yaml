@@ -1,0 +1,20 @@
+services:
+  mam-spender:
+    image: ghcr.io/fhori/mam-spender:latest
+    build: .
+    container_name: mam-spender
+    ports:
+      - "${UI_BIND:-127.0.0.1}:8765:8765"
+    environment:
+      UI_PASSWORD: ${UI_PASSWORD:-}
+    volumes:
+      - data:/data
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  data:

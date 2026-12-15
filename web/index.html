@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MAM Spender</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23777'/></svg>"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f5f5f5, #141414);
+        --card: light-dark(#fff, #1d1d1d);
+        --line: light-dark(#dcdcdc, #363636);
+        --text: light-dark(#1f1f1f, #ebebeb);
+        --dim: light-dark(#636363, #a0a0a0);
+        --accent: light-dark(#2b2b2b, #e4e4e4);
+        --on-accent: light-dark(#fff, #171717);
+        --bad: light-dark(#b3261e, #f08a80);
+        --good: light-dark(#2f7038, #7fc48a);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 32px 16px 64px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0;
+        flex: 1;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 0 0 12px;
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 16px;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        background: none;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 7px 14px;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--dim);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button.main {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--on-accent);
+        font-weight: 600;
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .balance {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .balance b {
+        font-size: 40px;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+      }
+      .balance span,
+      .dim {
+        color: var(--dim);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 18px 0 0;
+      }
+      dt {
+        color: var(--dim);
+        font-size: 13px;
+      }
+      dd {
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 0;
+        border-top: 1px solid var(--line);
+      }
+      h2 + .row {
+        border-top: 0;
+        padding-top: 0;
+      }
+      .row:last-child {
+        padding-bottom: 0;
+      }
+      .row.stack {
+        display: block;
+      }
+      .row.stack > .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .switch {
+        appearance: none;
+        width: 40px;
+        height: 24px;
+        margin: 0;
+        flex: none;
+        border-radius: 12px;
+        background: light-dark(#b8b8b8, #505050);
+        position: relative;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        inset: 3px auto 3px 3px;
+        width: 18px;
+        border-radius: 50%;
+        background: light-dark(#fff, #f5f5f5);
+        transition: translate 0.15s;
+      }
+      .switch:checked {
+        background: var(--accent);
+      }
+      .switch:checked::after {
+        translate: 16px;
+        background: var(--on-accent);
+      }
+      .choices {
+        display: flex;
+        gap: 6px;
+      }
+      .choices button {
+        flex: 1;
+        padding: 7px 4px;
+      }
+      .choices button[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--on-accent);
+        font-weight: 600;
+      }
+      .num {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      input[type="number"] {
+        width: 96px;
+      }
+      input[type="number"],
+      input[type="password"] {
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 6px 10px;
+      }
+      form {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      form input {
+        flex: 1;
+        min-width: 0;
+      }
+      .ok {
+        color: var(--good);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      #alert {
+        border-color: var(--bad);
+        color: var(--bad);
+        padding: 12px 20px;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      li {
+        display: flex;
+        gap: 12px;
+        padding: 7px 0;
+        border-top: 1px solid var(--line);
+      }
+      li:first-child {
+        border-top: 0;
+      }
+      li time {
+        color: var(--dim);
+        flex: none;
+        width: 136px;
+        white-space: nowrap;
+        font-size: 13px;
+        line-height: 22px;
+      }
+      li span {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      li em {
+        font-style: normal;
+        color: var(--dim);
+        font-variant-numeric: tabular-nums;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 460px) {
+        dl {
+          grid-template-columns: 1fr 1fr;
+        }
+        li {
+          flex-wrap: wrap;
+          gap: 0 12px;
+        }
+        li time {
+          width: 100%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>MAM Spender</h1>
+        <button id="pause"></button>
+        <button id="run" class="main">Run now</button>
+      </header>
+
+      <section id="alert" role="alert" hidden></section>
+
+      <section>
+        <div class="balance"><b id="points">–</b><span>points</span></div>
+        <dl>
+          <div>
+            <dt>Ratio</dt>
+            <dd id="ratio">–</dd>
+          </div>
+          <div>
+            <dt>Wedges</dt>
+            <dd id="wedges">–</dd>
+          </div>
+          <div>
+            <dt>VIP left</dt>
+            <dd id="vip">–</dd>
+          </div>
+          <div>
+            <dt>Next run</dt>
+            <dd id="next">–</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section>
+        <h2>Purchases</h2>
+        <label class="row">Dry run<input type="checkbox" class="switch" id="dryRun" /></label>
+        <label class="row"
+          >Keep VIP topped up<input type="checkbox" class="switch" id="buyVip"
+        /></label>
+        <div class="row stack">
+          <div class="top"><span>Spend on</span><span class="dim" id="needs"></span></div>
+          <div class="choices" id="spend">
+            <button data-v="upload">Upload</button><button data-v="wedges">Wedges</button
+            ><button data-v="alternate">Alternate</button><button data-v="off">Off</button>
+          </div>
+        </div>
+        <div class="row stack">
+          <div class="top">
+            <label for="buffer">Points to keep</label
+            ><input type="number" id="buffer" min="0" max="49999" />
+          </div>
+          <div class="choices" id="bufferPresets">
+            <button data-v="5000">5k</button><button data-v="10000">10k</button
+            ><button data-v="15000">15k</button><button data-v="20000">20k</button
+            ><button data-v="25000">25k</button>
+          </div>
+        </div>
+        <div class="row stack">
+          <div class="top">
+            <label for="interval">Run every</label
+            ><span class="num"><input type="number" id="interval" min="60" max="10080" /> min</span>
+          </div>
+          <div class="choices" id="intervalPresets">
+            <button data-v="60">1h</button><button data-v="360">6h</button
+            ><button data-v="720">12h</button><button data-v="1440">24h</button>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Session token</h2>
+        <div id="tokenStatus"></div>
+        <form id="tokenForm">
+          <input
+            type="password"
+            id="token"
+            placeholder="mam_id"
+            aria-label="mam_id"
+            autocomplete="off"
+            required
+          />
+          <button>Save</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Activity</h2>
+        <ul id="activity"></ul>
+      </section>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const num = (n) => n.toLocaleString("en-US");
+      const isSet = (t) => t && !t.startsWith("0001");
+      let state,
+        problem = "",
+        busy = false;
+
+      async function api(path, body) {
+        const res = await fetch(
+          "/api/" + path,
+          body === undefined
+            ? {}
+            : {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body),
+              },
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        return data;
+      }
+
+      function span(ms) {
+        const m = Math.max(0, Math.round(ms / 60000));
+        if (m < 1) return "now";
+        if (m < 60) return m + "m";
+        if (m < 48 * 60) return Math.floor(m / 60) + "h" + (m % 60 ? " " + (m % 60) + "m" : "");
+        return Math.floor(m / 1440) + " days";
+      }
+
+      function render() {
+        const s = state.settings,
+          u = state.user;
+        if (u) {
+          const vip = isSet(u.vipUntil) ? new Date(u.vipUntil) - Date.now() : 0;
+          $("points").textContent = num(u.points);
+          $("ratio").textContent = u.ratio || "–";
+          $("wedges").textContent = num(u.wedges);
+          $("vip").textContent = vip > 0 ? span(vip) : "None";
+        }
+        $("next").textContent = !s.enabled
+          ? "Paused"
+          : !state.token
+            ? "–"
+            : isSet(state.nextRun)
+              ? span(new Date(state.nextRun) - Date.now())
+              : "now";
+        $("pause").textContent = s.enabled ? "Pause" : "Resume";
+        $("run").disabled = busy || !state.token;
+        $("run").textContent = busy ? "Running…" : "Run now";
+
+        $("dryRun").checked = s.dryRun;
+        $("buyVip").checked = s.buyVip;
+        for (const [id, v] of [
+          ["spend", s.spend],
+          ["bufferPresets", s.buffer],
+          ["intervalPresets", s.intervalMinutes],
+        ])
+          for (const b of $(id).children) b.setAttribute("aria-pressed", b.dataset.v === String(v));
+        for (const [id, v] of [
+          ["buffer", s.buffer],
+          ["interval", s.intervalMinutes],
+        ])
+          if (document.activeElement !== $(id)) $(id).value = v;
+        const target = s.spend === "alternate" ? state.nextBuy : s.spend;
+        $("needs").textContent =
+          target === "off"
+            ? ""
+            : (s.spend === "alternate"
+                ? target === "wedges"
+                  ? "Next: wedge, at "
+                  : "Next: upload, at "
+                : "At ") +
+              num((target === "wedges" ? 50000 : 25000) + s.buffer) +
+              " points";
+
+        const t = $("tokenStatus");
+        t.className =
+          state.tokenStatus === "ok" ? "ok" : state.tokenStatus === "rejected" ? "bad" : "dim";
+        t.textContent = !state.token
+          ? "None saved"
+          : state.tokenStatus === "ok"
+            ? "Working, last changed " +
+              new Date(state.tokenSavedAt).toLocaleString([], {
+                day: "numeric",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : state.tokenStatus === "rejected"
+              ? "Rejected by MAM"
+              : "Not checked yet";
+
+        const alert = state.saveError
+          ? "Could not save to disk: " + state.saveError
+          : state.token && state.tokenStatus === "rejected"
+            ? "MAM rejected the token. Create a new session and paste it below."
+            : problem;
+        if ($("alert").textContent !== alert) $("alert").textContent = alert;
+        $("alert").hidden = !alert;
+
+        $("activity").replaceChildren(
+          ...(state.activity || []).map((a) => {
+            const li = document.createElement("li"),
+              time = document.createElement("time"),
+              msg = document.createElement("span");
+            time.textContent = new Date(a.time).toLocaleString([], {
+              day: "numeric",
+              month: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+            msg.textContent = a.message;
+            if (a.kind === "error") msg.className = "bad";
+            li.append(time, msg);
+            if (a.points !== undefined) {
+              const p = document.createElement("em");
+              p.textContent = num(a.points);
+              li.append(p);
+            }
+            return li;
+          }),
+        );
+        if (!state.activity?.length) $("activity").innerHTML = '<li class="dim">Nothing yet</li>';
+      }
+
+      async function act(path, body) {
+        try {
+          state = await api(path, body);
+          problem = "";
+          return true;
+        } catch (e) {
+          problem = e.message;
+          try {
+            state = await api("state");
+          } catch {}
+          return false;
+        } finally {
+          if (state) render();
+        }
+      }
+      const save = (change) => act("settings", { ...state.settings, ...change });
+
+      $("pause").onclick = () => save({ enabled: !state.settings.enabled });
+      $("run").onclick = async () => {
+        busy = true;
+        render();
+        await act("run", {});
+        busy = false;
+        render();
+      };
+      $("dryRun").onchange = (e) => save({ dryRun: e.target.checked });
+      $("buyVip").onchange = (e) => save({ buyVip: e.target.checked });
+      $("spend").onclick = (e) => e.target.dataset.v && save({ spend: e.target.dataset.v });
+      $("bufferPresets").onclick = (e) =>
+        e.target.dataset.v && save({ buffer: +e.target.dataset.v });
+      $("intervalPresets").onclick = (e) =>
+        e.target.dataset.v && save({ intervalMinutes: +e.target.dataset.v });
+      for (const [id, key] of [
+        ["buffer", "buffer"],
+        ["interval", "intervalMinutes"],
+      ])
+        $(id).onchange = (e) =>
+          e.target.reportValidity() && save({ [key]: Math.round(+e.target.value) });
+      $("tokenForm").onsubmit = async (e) => {
+        e.preventDefault();
+        if (await act("token", { token: $("token").value })) $("token").value = "";
+      };
+
+      async function poll() {
+        try {
+          state = await api("state");
+          if (problem === "Server not reachable") problem = "";
+        } catch {
+          problem = "Server not reachable";
+        }
+        if (state) render();
+      }
+      poll();
+      setInterval(() => document.hidden || busy || poll(), 5000);
+    </script>
+  </body>
+</html>

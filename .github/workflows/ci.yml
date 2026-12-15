@@ -1,0 +1,46 @@
+# Checks every pull request and push to main. release.yml runs it too.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false # no dependencies
+
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Smoke test
+        run: |
+          docker build -t mam-spender:test .
+          docker run -d --name smoke --read-only --cap-drop ALL -p 127.0.0.1:8765:8765 -e UI_PASSWORD=test mam-spender:test
+          trap 'docker logs smoke; docker rm -f smoke' EXIT
+          curl --fail --silent --retry 10 --retry-delay 1 --retry-all-errors -u x:test http://127.0.0.1:8765/ > /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/api/state)" = 401
+          test "$(docker exec smoke id -u)" = 1000
