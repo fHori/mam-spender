@@ -1,5 +1,6 @@
 services:
   mam-spender:
+    image: ghcr.io/fhori/mam-spender:latest
     build: .
     container_name: mam-spender
     ports:
