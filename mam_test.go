@@ -259,6 +259,23 @@ func TestAlternateFlips(t *testing.T) {
 	f.expectBuys(t, "wedges", "upload100", "wedges")
 }
 
+// Balances from a real account: 5,000 buffer, alternating, 12 hours apart.
+func TestAlternateSavesForTheNextItem(t *testing.T) {
+	f, e, _ := setup(t, func(s *Settings) { s.Spend, s.Buffer = spendAlternate, 5000 })
+	var got []string
+	for _, points := range []int{78484, 36950, 20405, 28766, 36982, 45443, 53889, 62346, 20800} {
+		f.points = points
+		e.tryRun(t.Context())
+		act := e.store.get().Activity
+		got = append(got, act[len(act)-1].Message)
+	}
+	wedge, upload := "Saving for a wedge, buys at 55000 points", "Saving for upload, buys at 30000 points"
+	want := []string{"Bought Freeleech wedge", "Bought 50 GiB upload", wedge, wedge, wedge, wedge, wedge, "Bought Freeleech wedge", upload}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("got %q", got)
+	}
+}
+
 func TestRefusedPurchase(t *testing.T) {
 	f, e, _ := setup(t, func(s *Settings) { s.Spend = spendAlternate })
 	f.ignoreBuys = true

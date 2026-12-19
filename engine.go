@@ -240,8 +240,10 @@ func (e *Engine) spend(ctx context.Context, set Settings, user User) {
 		target = e.store.get().NextBuy
 	}
 	var p purchase
+	idle := "Nothing to buy" // what to log if no purchase is made
 	switch target {
 	case spendUpload:
+		idle = fmt.Sprintf("Saving for upload, buys at %d points", blockPoints+set.Buffer)
 		blocks := min(maxBlocks, (points-set.Buffer)/blockPoints)
 		if points-set.Buffer >= blockPoints {
 			gib := blocks * blockGiB
@@ -249,6 +251,7 @@ func (e *Engine) spend(ctx context.Context, set Settings, user User) {
 				query: url.Values{"spendtype": {"upload"}, "amount": {strconv.Itoa(gib)}}}
 		}
 	case spendWedges:
+		idle = fmt.Sprintf("Saving for a wedge, buys at %d points", wedgePoints+set.Buffer)
 		if points-set.Buffer >= wedgePoints {
 			p = purchase{kind: "wedge", label: "Freeleech wedge", cost: wedgePoints, amount: 1,
 				query: url.Values{"spendtype": {"wedges"}, "source": {"points"}}}
@@ -257,7 +260,7 @@ func (e *Engine) spend(ctx context.Context, set Settings, user User) {
 	switch {
 	case p.kind == "":
 		if !acted {
-			e.note(Activity{Kind: "run", Message: "Nothing to buy", Points: &points})
+			e.note(Activity{Kind: "run", Message: idle, Points: &points})
 		}
 	case set.DryRun:
 		e.note(Activity{Kind: "dry", Message: "Dry run: would buy " + p.label, Points: &points})
